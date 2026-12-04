@@ -1,0 +1,14 @@
+{
+  "name": "airlock",
+  "version": "1.0.0",
+  "description": "Egress & API Action Firewall — intercepts, scores, and blocks outbound agent actions before they fire",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "test": "node src/test.js"
+  },
+  "keywords": ["firewall", "ai-agents", "security", "egress", "api-gateway", "autonomous-agents"],
+  "author": "Ramon Cortez",
+  "license": "MIT"
+}
