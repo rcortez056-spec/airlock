@@ -136,7 +136,7 @@ curl http://localhost:3000/verify
 | Trigger | Score Added |
 |---------|-------------|
 | Blocked HTTP method (DELETE) | +40 |
-| Blocked endpoint (localhost, internal, AWS metadata) | +50 |
+| Blocked endpoint (localhost, private ranges, internal, AWS metadata) | +50 |
 | Sensitive field in payload (api_key, secret, token, etc.) | +20 each |
 | Sensitive field in headers | +15 each |
 | Endpoint fails format validation | +25 |
@@ -167,14 +167,14 @@ The `/verify` endpoint checks the full chain and reports any tampering.
 node src/test.js
 ```
 
-All 13 tests pass. Covers: safe actions, blocked methods, sensitive payloads, internal endpoints, rollback, and ledger integrity.
+All tests pass. Covers: safe actions, blocked methods, sensitive payloads, internal endpoints, rollback, and ledger integrity.
 
 ---
 
 ## Honest limits
 
 - **It gives a verdict; it does not send or hold the request.** Airlock scores an action and logs it. Your agent has to call `/intercept` first and respect the answer. `/rollback` records that a rollback was requested; it does not undo anything.
-- **Internal-address coverage is partial.** `localhost`, `127.0.0.1`, `169.254.x` and hosts containing `internal.` are blocked. `10.x`, `192.168.x`, `0.0.0.0` and `[::1]` only score as QUARANTINE, and a public hostname that resolves to a private address is not caught.
+- **Internal-address coverage is partial.** `localhost`, `127.0.0.1`, `169.254.x`, hosts containing `internal.`, and the private ranges `10.x`, `172.16-31.x`, `192.168.x`, plus `0.0.0.0` and `[::1]`, are blocked. A public hostname that resolves to a private address is not caught, and neither are other IPv6 loopback forms or numeric tricks like `http://2130706433/`.
 - **Sensitive-data checks are keyword matches.** They look for words like `token` or `secret` anywhere in the JSON text, so a harmless value such as "token ring meeting" scores +20, and a secret under an unlisted field name is missed.
 - **Fixed rules, no learning.** Scores and thresholds are constants in `src/rules.js`.
 - **The ledger is tamper-evident, not tamper-proof.** Anyone who can write the file can rebuild the whole chain. `/verify` only detects partial edits.

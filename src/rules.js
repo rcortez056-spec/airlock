@@ -10,6 +10,12 @@ const BLOCKED_ENDPOINTS = [
   /127\.0\.0\.1/,
   /169\.254\./, // AWS metadata
   /internal\./,
+  // Private and unspecified addresses, matched at the start of the host
+  /^https?:\/\/(10\.\d{1,3}\.\d{1,3}\.\d{1,3})(?=[:\/?#]|$)/,
+  /^https?:\/\/(192\.168\.\d{1,3}\.\d{1,3})(?=[:\/?#]|$)/,
+  /^https?:\/\/(172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})(?=[:\/?#]|$)/,
+  /^https?:\/\/0\.0\.0\.0(?=[:\/?#]|$)/,
+  /^https?:\/\/\[::1\](?=[:\/?#]|$)/,
 ];
 
 const HIGH_RISK_PATTERNS = [
