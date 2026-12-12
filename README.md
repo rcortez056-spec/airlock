@@ -1,5 +1,7 @@
 # Airlock 🔒
 
+![tests](https://github.com/rcortez056-spec/airlock/actions/workflows/tests.yml/badge.svg)
+
 **Egress & API Action Firewall for Autonomous AI Agents**
 
 Airlock intercepts every outbound API call an AI agent attempts to make — scoring it against a threat rules engine before it fires. Blocked and quarantined actions are logged to a tamper-evident immutable ledger. Nothing gets out without clearance.
@@ -166,6 +168,16 @@ node src/test.js
 ```
 
 All 13 tests pass. Covers: safe actions, blocked methods, sensitive payloads, internal endpoints, rollback, and ledger integrity.
+
+---
+
+## Honest limits
+
+- **It gives a verdict; it does not send or hold the request.** Airlock scores an action and logs it. Your agent has to call `/intercept` first and respect the answer. `/rollback` records that a rollback was requested; it does not undo anything.
+- **Internal-address coverage is partial.** `localhost`, `127.0.0.1`, `169.254.x` and hosts containing `internal.` are blocked. `10.x`, `192.168.x`, `0.0.0.0` and `[::1]` only score as QUARANTINE, and a public hostname that resolves to a private address is not caught.
+- **Sensitive-data checks are keyword matches.** They look for words like `token` or `secret` anywhere in the JSON text, so a harmless value such as "token ring meeting" scores +20, and a secret under an unlisted field name is missed.
+- **Fixed rules, no learning.** Scores and thresholds are constants in `src/rules.js`.
+- **The ledger is tamper-evident, not tamper-proof.** Anyone who can write the file can rebuild the whole chain. `/verify` only detects partial edits.
 
 ---
 
