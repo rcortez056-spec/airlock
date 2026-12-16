@@ -137,14 +137,18 @@ curl http://localhost:3000/verify
 |---------|-------------|
 | Blocked HTTP method (DELETE) | +40 |
 | Blocked endpoint (localhost, private ranges, internal, AWS metadata) | +50 |
-| Sensitive field in payload (api_key, secret, token, etc.) | +20 each |
-| Sensitive field in headers | +15 each |
+| Sensitive field name in payload (password, api_key, token, etc.) | +20 per listed name |
+| Sensitive field name in headers (authorization, x-api-key, etc.) | +15 per listed name |
 | Endpoint fails format validation | +25 |
 
 **Thresholds:**
 - `BLOCK` → score ≥ 40
 - `QUARANTINE` → score ≥ 25
 - `ALLOW` → score < 25
+
+**Sensitive field names.** Airlock walks the payload and headers (nested objects and arrays included) and checks the field *names*, not the values. A field matches when its name, split into words, ends with a listed name: `api_key`, `apiKey`, `stripe_api_key` and `x-api-key` all match `api_key`, while `token_count` does not match `token`. Each listed name counts once, however many times it appears.
+
+The default list is `password`, `passwd`, `secret`, `private_key`, `api_key`, `token`, `authorization`, `ssn`, `credit_card`, `card_number`, `cvv`. To use your own list, set `AIRLOCK_SENSITIVE_FIELDS` to a comma-separated list (for example `pin,session_id`), or pass `{ sensitiveFields: [...] }` as the second argument to `scoreAction`. Either one replaces the defaults.
 
 ---
 
@@ -167,7 +171,7 @@ The `/verify` endpoint checks the full chain and reports any tampering.
 node src/test.js
 ```
 
-All tests pass. Covers: safe actions, blocked methods, sensitive payloads, internal endpoints, rollback, and ledger integrity.
+All 39 tests pass. Covers: safe actions, blocked methods, sensitive field names (nested, arrays, headers, custom lists), internal endpoints, rollback, and ledger integrity.
 
 ---
 
@@ -175,7 +179,7 @@ All tests pass. Covers: safe actions, blocked methods, sensitive payloads, inter
 
 - **It gives a verdict; it does not send or hold the request.** Airlock scores an action and logs it. Your agent has to call `/intercept` first and respect the answer. `/rollback` records that a rollback was requested; it does not undo anything.
 - **Internal-address coverage is partial.** `localhost`, `127.0.0.1`, `169.254.x`, hosts containing `internal.`, and the private ranges `10.x`, `172.16-31.x`, `192.168.x`, plus `0.0.0.0` and `[::1]`, are blocked. A public hostname that resolves to a private address is not caught, and neither are other IPv6 loopback forms or numeric tricks like `http://2130706433/`.
-- **Sensitive-data checks are keyword matches.** They look for words like `token` or `secret` anywhere in the JSON text, so a harmless value such as "token ring meeting" scores +20, and a secret under an unlisted field name is missed.
+- **Sensitive-data checks read field names only.** A secret stored under a name that is not on the list, or placed inside a string value, is missed. One listed field on its own scores +20, which is below the QUARANTINE threshold of 25, so it takes a second signal to hold the action.
 - **Fixed rules, no learning.** Scores and thresholds are constants in `src/rules.js`.
 - **The ledger is tamper-evident, not tamper-proof.** Anyone who can write the file can rebuild the whole chain. `/verify` only detects partial edits.
 
