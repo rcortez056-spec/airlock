@@ -1,0 +1,4 @@
+title: airlock
+description: "Egress firewall for AI agents. Scores each outbound API call against a rules engine and logs verdicts to a tamper-evident hash-chained ledger. Node, no dependencies."
+theme: jekyll-theme-minimal
+show_downloads: false
