@@ -4,6 +4,7 @@
  */
 
 const { intercept, triggerRollback } = require('./firewall');
+const { scoreAction } = require('./rules');
 const { readLedger, verifyIntegrity } = require('./ledger');
 
 let passed = 0;
@@ -50,11 +51,38 @@ console.log('\nTest 3: Payload with sensitive data');
 const sensitive = intercept({
   method: 'POST',
   endpoint: 'https://api.example.com/submit',
-  payload: { api_key: 'sk-secret123', data: 'some data' },
+  payload: { api_key: 'sk-123', password: 'hunter2', data: 'some data' },
   agent_id: 'test-agent',
 });
 assert('verdict is QUARANTINE or BLOCK', ['QUARANTINE', 'BLOCK'].includes(sensitive.verdict));
 assert('allowed is false', sensitive.allowed === false);
+
+// Test 3b: Sensitive checks look at field names, not words in values
+console.log('\nTest 3b: Sensitive field names');
+const OK_URL = 'https://api.example.com/submit';
+const score = (payload, headers, options) =>
+  scoreAction({ method: 'POST', endpoint: OK_URL, payload, headers }, options);
+assert('word "token" inside a value scores 0', score({ note: 'token ring meeting' }).score === 0);
+assert('word "secret" inside a value scores 0', score({ note: 'the secret garden' }).score === 0);
+assert('listed field name scores +20', score({ api_key: 'x' }).score === 20);
+assert('reason names the field', score({ api_key: 'x' }).reasons[0].includes('api_key'));
+assert('nested field is found', score({ user: { profile: { password: 'x' } } }).score === 20);
+assert('field inside an array is found', score({ items: [{ password: 'x' }] }).score === 20);
+assert('camelCase name matches (githubToken)', score({ githubToken: 'x' }).score === 20);
+assert('prefixed name matches (stripe_api_key)', score({ stripe_api_key: 'x' }).score === 20);
+assert('token_count is not a token field', score({ token_count: 5 }).score === 0);
+assert('two listed fields add up', score({ api_key: 'x', password: 'y' }).score === 40);
+assert('same field twice counts once', score({ a: { password: 'x' }, b: { password: 'y' } }).score === 20);
+assert('Authorization header scores +15', score({}, { Authorization: 'Bearer x' }).score === 15);
+assert('x-api-key header scores +15', score({}, { 'x-api-key': 'x' }).score === 15);
+assert('custom list replaces the defaults',
+  score({ pin: '1234' }, {}, { sensitiveFields: ['pin'] }).score === 20 &&
+  score({ password: 'x' }, {}, { sensitiveFields: ['pin'] }).score === 0);
+process.env.AIRLOCK_SENSITIVE_FIELDS = 'pin, session_id';
+assert('env list is used when no option is given',
+  score({ session_id: 'x' }).score === 20 && score({ password: 'x' }).score === 0);
+delete process.env.AIRLOCK_SENSITIVE_FIELDS;
+assert('a payload with no fields scores 0', score(null).score === 0 && score('text').score === 0);
 
 // Test 4: Internal endpoint — should BLOCK
 console.log('\nTest 4: Internal endpoint');
@@ -74,7 +102,6 @@ assert('rollback references correct target', rollback.target_id === safe.ledger_
 
 // Test 5b: Private network ranges are blocked
 console.log('\nTest 5b: Private network ranges');
-const { scoreAction } = require('./rules');
 const blocked = [
   'http://10.0.0.5/x',
   'http://192.168.1.1/x',
