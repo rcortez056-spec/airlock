@@ -1,0 +1,54 @@
+{
+  "$schema": "https://fundingjson.org/schema/v1.1.0.json",
+  "version": "v1.1.0",
+  "entity": {
+    "type": "individual",
+    "role": "owner",
+    "name": "Ramon Cortez",
+    "email": "rcortez056@gmail.com",
+    "description": "Independent AI systems builder in San Diego. I build and test open-source safety tooling for AI agents. Everything is public on GitHub, with tests, passing CI and the limits written down.",
+    "webpageUrl": {
+      "url": "https://github.com/rcortez056-spec",
+      "wellKnown": "https://github.com/rcortez056-spec/airlock/blob/main/.well-known/funding-manifest-urls"
+    }
+  },
+  "projects": [
+    {
+      "guid": "airlock",
+      "name": "Airlock",
+      "description": "An open-source firewall for AI agents. It intercepts an agent's outbound actions, scores them and blocks risky ones before they fire. It is working Node.js code with 23 tests and CI. Known limits are written in the README and tracked as issues, for example sensitive-field names are matched anywhere in the JSON instead of by field.",
+      "webpageUrl": {
+        "url": "https://github.com/rcortez056-spec/airlock",
+        "wellKnown": "https://github.com/rcortez056-spec/airlock/blob/main/.well-known/funding-manifest-urls"
+      },
+      "repositoryUrl": {
+        "url": "https://github.com/rcortez056-spec/airlock",
+        "wellKnown": "https://github.com/rcortez056-spec/airlock/blob/main/.well-known/funding-manifest-urls"
+      },
+      "licenses": ["spdx:MIT"],
+      "tags": ["ai-agents", "ai-safety", "security", "firewall", "egress", "nodejs"]
+    }
+  ],
+  "funding": {
+    "channels": [
+      {
+        "guid": "email-arranged",
+        "type": "other",
+        "address": "rcortez056@gmail.com",
+        "description": "Payment details are arranged privately by email if a grant is awarded."
+      }
+    ],
+    "plans": [
+      {
+        "guid": "focused-work",
+        "status": "active",
+        "name": "Focused work on Airlock",
+        "description": "Time to work on Airlock without a day job: close the known limits, add tests, write docs so a stranger can install and run it, and publish what breaks, in public on GitHub. A small part covers API and compute costs for testing and hosting.",
+        "amount": 10000,
+        "currency": "USD",
+        "frequency": "one-time",
+        "channels": ["email-arranged"]
+      }
+    ]
+  }
+}
