@@ -161,7 +161,15 @@ Every intercepted action is logged to `ledger.jsonl` as an append-only, hash-cha
 - Verdict, score, and reasons
 - Action metadata (method, endpoint, agent_id, payload size)
 
-The `/verify` endpoint checks the full chain and reports any tampering.
+The `/verify` endpoint recomputes every entry's hash, checks that each entry points at the one before it (the first must point at `GENESIS`), and names the first entry that fails. A valid result includes `head`, the hash of the last entry. Keep a copy of it somewhere else: removing entries from the end of the file cannot be seen from the file alone, but the head hash changes.
+
+### Tamper check
+
+```bash
+npm run tamper-check
+```
+
+Builds a ledger in a temporary file, damages it in different ways, and counts how often `/verify` notices. In a run of 100 trials per case, it caught editing a middle or last entry, editing and recomputing a hash, deleting a middle or first entry, swapping two entries, and inserting a forged entry, every time (100 of 100). Deleting the last entry was not caught (0 of 100), which is the limit described below.
 
 ---
 
@@ -171,7 +179,7 @@ The `/verify` endpoint checks the full chain and reports any tampering.
 node src/test.js
 ```
 
-All 39 tests pass. Covers: safe actions, blocked methods, sensitive field names (nested, arrays, headers, custom lists), internal endpoints, rollback, and ledger integrity.
+All 52 tests pass. Covers: safe actions, blocked methods, sensitive field names (nested, arrays, headers, custom lists), internal endpoints, rollback, and ledger integrity, including edits, deletions, swaps and unreadable lines.
 
 ---
 
@@ -181,7 +189,7 @@ All 39 tests pass. Covers: safe actions, blocked methods, sensitive field names 
 - **Internal-address coverage is partial.** `localhost`, `127.0.0.1`, `169.254.x`, hosts containing `internal.`, and the private ranges `10.x`, `172.16-31.x`, `192.168.x`, plus `0.0.0.0` and `[::1]`, are blocked. A public hostname that resolves to a private address is not caught, and neither are other IPv6 loopback forms or numeric tricks like `http://2130706433/`.
 - **Sensitive-data checks read field names only.** A secret stored under a name that is not on the list, or placed inside a string value, is missed. One listed field on its own scores +20, which is below the QUARANTINE threshold of 25, so it takes a second signal to hold the action.
 - **Fixed rules, no learning.** Scores and thresholds are constants in `src/rules.js`.
-- **The ledger is tamper-evident, not tamper-proof.** Anyone who can write the file can rebuild the whole chain. `/verify` only detects partial edits.
+- **The ledger is tamper-evident, not tamper-proof.** Anyone who can write the file can rebuild the whole chain from the start, and removing the last entries cannot be seen from the file alone. Keep a copy of the `head` hash that `/verify` returns, and compare it later, to notice either.
 
 ---
 
