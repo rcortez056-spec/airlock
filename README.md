@@ -4,9 +4,9 @@
 
 **Egress & API Action Firewall for Autonomous AI Agents**
 
-Airlock intercepts every outbound API call an AI agent attempts to make — scoring it against a threat rules engine before it fires. Blocked and quarantined actions are logged to a tamper-evident immutable ledger. Nothing gets out without clearance.
+Airlock intercepts every outbound API call an AI agent attempts to make — scoring it against a threat rules engine before it fires. Blocked and quarantined actions are logged to a tamper-evident, append-only, hash-chained ledger. Nothing gets out without clearance.
 
-Built to bridge threat detection and immutable state into an active defense layer.
+Built to bridge threat detection and a tamper-evident record into an active defense layer.
 
 ---
 
@@ -57,7 +57,7 @@ Agent Action Request
 |--------|-------|-------------|
 | `POST` | `/intercept` | Evaluate an action before it fires |
 | `POST` | `/rollback` | Trigger rollback on a previously allowed action |
-| `GET` | `/ledger` | Read the full immutable action log |
+| `GET` | `/ledger` | Read the full append-only action log |
 | `GET` | `/verify` | Verify ledger integrity (hash chain check) |
 | `GET` | `/health` | Health check |
 
@@ -152,7 +152,7 @@ The default list is `password`, `passwd`, `secret`, `private_key`, `api_key`, `t
 
 ---
 
-## Immutable Ledger
+## Append-Only Ledger
 
 Every intercepted action is logged to `ledger.jsonl` as an append-only, hash-chained record. Each entry includes:
 

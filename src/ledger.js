@@ -1,5 +1,5 @@
 /**
- * Airlock Immutable Ledger
+ * Airlock Append-Only Ledger
  * Append-only log of every intercepted action — no deletes, no edits
  */
 
@@ -15,7 +15,7 @@ function ledgerPath() {
 }
 
 /**
- * Append an entry to the immutable ledger
+ * Append an entry to the append-only ledger
  * Each entry is chained to the previous via hash (tamper-evident)
  */
 function appendEntry(entry) {
