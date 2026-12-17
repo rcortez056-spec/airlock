@@ -15,7 +15,7 @@ function intercept(action) {
   const { verdict, score, reasons } = scoreAction(action);
   const allowed = verdict === 'ALLOW';
 
-  // Log everything to the immutable ledger
+  // Log everything to the append-only ledger
   const entry = appendEntry({
     type: 'INTERCEPT',
     verdict,

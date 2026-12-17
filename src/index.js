@@ -4,7 +4,7 @@
  *
  * POST /intercept  — evaluate an action before it fires
  * POST /rollback   — trigger rollback on a previously allowed action
- * GET  /ledger     — read the full immutable action log
+ * GET  /ledger     — read the full append-only action log
  * GET  /verify     — verify ledger integrity
  * GET  /health     — health check
  */
