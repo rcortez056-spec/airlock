@@ -5,7 +5,10 @@
 
 const { intercept, triggerRollback } = require('./firewall');
 const { scoreAction } = require('./rules');
-const { readLedger, verifyIntegrity } = require('./ledger');
+const { readLedger, verifyIntegrity, appendEntry } = require('./ledger');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
 
 let passed = 0;
 let failed = 0;
@@ -128,6 +131,84 @@ console.log('\nTest 6: Ledger integrity');
 const integrity = verifyIntegrity();
 assert('ledger is valid', integrity.valid === true);
 assert('ledger has entries', integrity.entries >= 4);
+
+// Test 7: Ledger tampering is detected
+console.log('\nTest 7: Ledger tampering');
+{
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'airlock-ledger-'));
+  const file = path.join(dir, 'ledger.jsonl');
+  const previousPath = process.env.AIRLOCK_LEDGER_PATH;
+  process.env.AIRLOCK_LEDGER_PATH = file;
+
+  const build = () => {
+    fs.rmSync(file, { force: true });
+    for (let i = 0; i < 6; i++) appendEntry({ type: 'INTERCEPT', verdict: 'BLOCK', score: 50, n: i });
+    return fs.readFileSync(file, 'utf8').trim().split('\n');
+  };
+  const write = (lines) => fs.writeFileSync(file, lines.join('\n') + '\n');
+  const edit = (line, change) => JSON.stringify(change(JSON.parse(line)));
+
+  let lines = build();
+  const clean = verifyIntegrity();
+  assert('untouched ledger is valid', clean.valid === true && clean.entries === 6);
+  assert('valid result reports the head hash', clean.head === JSON.parse(lines[5]).hash);
+  assert('empty ledger is valid', (fs.rmSync(file), verifyIntegrity().valid === true));
+
+  lines = build();
+  lines[2] = edit(lines[2], (r) => ({ ...r, verdict: 'ALLOW' }));
+  write(lines);
+  let result = verifyIntegrity();
+  assert('editing a middle entry is caught', result.valid === false);
+  assert('it names the edited entry', result.tampered_at === JSON.parse(lines[2]).id && result.reason === 'hash_mismatch');
+
+  lines = build();
+  lines[5] = edit(lines[5], (r) => ({ ...r, verdict: 'ALLOW' }));
+  write(lines);
+  assert('editing the last entry is caught', verifyIntegrity().valid === false);
+
+  lines = build();
+  lines[1] = edit(lines[1], (r) => {
+    const { hash: _, ...rest } = r;
+    const crypto = require('crypto');
+    rest.verdict = 'ALLOW';
+    return { ...rest, hash: crypto.createHash('sha256').update(JSON.stringify(rest)).digest('hex') };
+  });
+  write(lines);
+  assert('editing an entry and recomputing its hash is caught', verifyIntegrity().valid === false);
+
+  lines = build();
+  lines.splice(3, 1);
+  write(lines);
+  assert('deleting a middle entry is caught', verifyIntegrity().valid === false);
+
+  lines = build();
+  [lines[2], lines[3]] = [lines[3], lines[2]];
+  write(lines);
+  assert('swapping two entries is caught', verifyIntegrity().valid === false);
+
+  lines = build();
+  lines.shift();
+  write(lines);
+  result = verifyIntegrity();
+  assert('deleting the first entry is caught', result.valid === false && result.reason === 'chain_broken');
+
+  lines = build();
+  lines[2] = '{not json';
+  write(lines);
+  assert('an unreadable line is reported, not thrown', verifyIntegrity().valid === false);
+
+  lines = build();
+  const headBefore = JSON.parse(lines[5]).hash;
+  lines.pop();
+  write(lines);
+  result = verifyIntegrity();
+  assert('removing the last entry is NOT visible from the file alone (known limit)', result.valid === true);
+  assert('but the head hash changes, so a saved copy of it shows the removal', result.head !== headBefore);
+
+  if (previousPath === undefined) delete process.env.AIRLOCK_LEDGER_PATH;
+  else process.env.AIRLOCK_LEDGER_PATH = previousPath;
+  fs.rmSync(dir, { recursive: true, force: true });
+}
 
 // Summary
 console.log(`\n=== Results: ${passed} passed, ${failed} failed ===\n`);
