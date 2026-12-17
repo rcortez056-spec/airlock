@@ -43,7 +43,7 @@
         "guid": "focused-work",
         "status": "active",
         "name": "Focused work on Airlock",
-        "description": "Time to work on Airlock without a day job: close the known limits, add tests, write docs so a stranger can install and run it, and publish what breaks, in public on GitHub. A small part covers API and compute costs for testing and hosting.",
+        "description": "Dedicated, full-time work on Airlock to close the known limits, add tests, write docs so a stranger can install and run it, and publish what breaks, in public on GitHub. A small part covers API and compute costs for testing and hosting.",
         "amount": 10000,
         "currency": "USD",
         "frequency": "one-time",
