@@ -1,6 +1,6 @@
 # Airlock 🔒
 
-![tests](https://github.com/rcortez056-spec/airlock/actions/workflows/tests.yml/badge.svg)
+![tests](https://github.com/rcortez056-spec/airlock/actions/workflows/tests.yml/badge.svg) [![Live demo](https://img.shields.io/badge/Live_demo-simulated-0a66c2?style=flat)](https://ramoncortezai-demos.vercel.app/airlock-demo.html)
 
 **Egress & API Action Firewall for Autonomous AI Agents**
 
