@@ -71,7 +71,7 @@ cd airlock
 node src/index.js
 ```
 
-Server starts on port `3000` (configurable via `PORT` env var).
+Server starts on port `3000` (configurable via `PORT` env var). All settings are listed in `.env.example`.
 
 ---
 
