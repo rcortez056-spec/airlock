@@ -186,6 +186,19 @@ Limits: the checks only run on fields you send, an allowed call is counted as se
 
 ---
 
+## What was run
+
+On 2026-12-25:
+
+- `npm test`: 73 checks passed, 0 failed.
+- `npm run tamper-check`: passed, with its known limit (removing the last entry needs a saved copy of the head hash).
+- The server, sent the same refund twice: the first got `200 ALLOW`, the second `403 BLOCK` (duplicate).
+- The demo page and this code gave the same verdict and score on 22 of 22 actions.
+
+No AI model was called: the checks judge the actions they are given.
+
+---
+
 ## Append-Only Ledger
 
 Every intercepted action is logged to `ledger.jsonl` as an append-only, hash-chained record. Each entry includes:
