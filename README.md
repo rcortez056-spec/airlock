@@ -195,7 +195,9 @@ On 2026-12-25:
 - The server, sent the same refund twice: the first got `200 ALLOW`, the second `403 BLOCK` (duplicate).
 - The demo page and this code gave the same verdict and score on 22 of 22 actions.
 
-No AI model was called: the checks judge the actions they are given.
+No AI model was called for the four runs above: the checks judge the actions they are given.
+
+Also on 2026-12-25, a [hidden instruction test](examples/injection-test/) on Claude Haiku: in the harder round the model obeyed 7 of 12 planted notes, and Airlock blocked all 7, one of them only by luck. It also blocked 2 correct requests.
 
 ---
 
