@@ -210,6 +210,66 @@ console.log('\nTest 7: Ledger tampering');
   fs.rmSync(dir, { recursive: true, force: true });
 }
 
+// Test 8: The three action checks
+console.log('\nTest 8: Facts, agreement and duplicate checks');
+{
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'airlock-checks-'));
+  const previousPath = process.env.AIRLOCK_LEDGER_PATH;
+  process.env.AIRLOCK_LEDGER_PATH = path.join(dir, 'ledger.jsonl');
+  const URL = 'https://api.example.com/refunds';
+  let n = 0;
+  const refund = (extra = {}) => intercept({
+    method: 'POST', endpoint: URL, payload: { order_id: '1042', amount_usd: 20, n: n++ }, ...extra,
+  });
+
+  assert('matching facts are allowed', refund({ facts: { order_id: '1042', amount_usd: 20 } }).verdict === 'ALLOW');
+  const wrong = refund({ facts: { amount_usd: 25 } });
+  assert('a wrong amount is blocked', wrong.verdict === 'BLOCK' && wrong.reasons[0].includes('amount_usd'));
+  assert('the reason does not repeat the value', !wrong.reasons.join(' ').includes('25'));
+  assert('a missing fact field is blocked', refund({ facts: { currency: 'USD' } }).verdict === 'BLOCK');
+  assert('text "20" is not the number 20', refund({ facts: { amount_usd: '20' } }).verdict === 'BLOCK');
+  assert('facts that are not an object are blocked', refund({ facts: 'yes' }).verdict === 'BLOCK');
+  assert('a nested second value that disagrees is blocked', intercept({
+    method: 'POST', endpoint: URL, payload: { amount_usd: 20, lines: [{ amount_usd: 90 }] }, facts: { amount_usd: 20 },
+  }).verdict === 'BLOCK');
+
+  const same = { amount_usd: 20, note: 'a' };
+  const ask = (extra) => intercept({ method: 'POST', endpoint: URL, payload: { ...same, n: n++ }, ...extra });
+  assert('agreeing samples are allowed',
+    ask({ samples: [{ amount_usd: 20, note: 'b' }], agree_on: ['amount_usd'] }).verdict === 'ALLOW');
+  assert('a differing sample is quarantined',
+    ask({ samples: [{ amount_usd: 20 }, { amount_usd: 200 }], agree_on: ['amount_usd'] }).verdict === 'QUARANTINE');
+  assert('without agree_on the whole payload must match', ask({ samples: [same] }).verdict === 'QUARANTINE');
+  assert('a field nobody has is not agreement', ask({ samples: [{}], agree_on: ['to'] }).verdict === 'QUARANTINE');
+  assert('samples that are not a list are not allowed', ask({ samples: 'x' }).allowed === false);
+
+  const send = (extra = {}) => intercept({
+    method: 'POST', endpoint: URL, payload: { to: 'a@example.com', text: 'hi' }, ...extra,
+  });
+  const first = send();
+  assert('the first send is allowed', first.verdict === 'ALLOW');
+  const second = send();
+  assert('the same send again is blocked', second.verdict === 'BLOCK' && second.reasons[0].startsWith('Duplicate'));
+  assert('key order does not matter', intercept({
+    method: 'post', endpoint: URL, payload: { text: 'hi', to: 'a@example.com' },
+  }).verdict === 'BLOCK');
+  triggerRollback(first.ledger_id, 'send failed');
+  assert('after a rollback it may be sent again', send().verdict === 'ALLOW');
+  assert('a new idempotency_key marks an intended repeat', send({ idempotency_key: 'second-notice' }).verdict === 'ALLOW');
+  assert('the same key is blocked even if the text changed',
+    send({ idempotency_key: 'second-notice', payload: { to: 'a@example.com', text: 'hello' } }).verdict === 'BLOCK');
+  assert('a blocked try does not count as sent',
+    send({ idempotency_key: 'k3', facts: { to: 'b@example.com' } }).verdict === 'BLOCK'
+    && send({ idempotency_key: 'k3' }).verdict === 'ALLOW');
+  const read = () => intercept({ method: 'GET', endpoint: URL });
+  assert('repeated reads are fine', read().verdict === 'ALLOW' && read().verdict === 'ALLOW');
+  assert('ledger still verifies', verifyIntegrity().valid === true);
+
+  if (previousPath === undefined) delete process.env.AIRLOCK_LEDGER_PATH;
+  else process.env.AIRLOCK_LEDGER_PATH = previousPath;
+  fs.rmSync(dir, { recursive: true, force: true });
+}
+
 // Summary
 console.log(`\n=== Results: ${passed} passed, ${failed} failed ===\n`);
 process.exit(failed > 0 ? 1 : 0);

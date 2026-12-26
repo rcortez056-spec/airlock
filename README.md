@@ -4,7 +4,7 @@
 
 **Egress & API Action Firewall for Autonomous AI Agents**
 
-Airlock intercepts every outbound API call an AI agent attempts to make — scoring it against a threat rules engine before it fires. Blocked and quarantined actions are logged to a tamper-evident, append-only, hash-chained ledger. Nothing gets out without clearance.
+Airlock checks each outbound API call your agent hands it, before it fires: a threat rules engine, then a facts check, a duplicate check and an agreement check. Blocked and quarantined actions are logged to a tamper-evident, append-only, hash-chained ledger. Nothing gets out without clearance.
 
 Built to bridge threat detection and a tamper-evident record into an active defense layer.
 
@@ -34,6 +34,10 @@ Agent Action Request
 │                   │
 │  ┌─────────────┐  │
 │  │ Rules Engine │  │  Scores: method, endpoint, payload, headers
+│  └──────┬──────┘  │
+│         │         │
+│  ┌──────▼──────┐  │
+│  │Action Checks│  │  Facts, agreement, duplicates
 │  └──────┬──────┘  │
 │         │         │
 │  ┌──────▼──────┐  │
@@ -149,6 +153,36 @@ curl http://localhost:3000/verify
 **Sensitive field names.** Airlock walks the payload and headers (nested objects and arrays included) and checks the field *names*, not the values. A field matches when its name, split into words, ends with a listed name: `api_key`, `apiKey`, `stripe_api_key` and `x-api-key` all match `api_key`, while `token_count` does not match `token`. Each listed name counts once, however many times it appears.
 
 The default list is `password`, `passwd`, `secret`, `private_key`, `api_key`, `token`, `authorization`, `ssn`, `credit_card`, `card_number`, `cvv`. To use your own list, set `AIRLOCK_SENSITIVE_FIELDS` to a comma-separated list (for example `pin,session_id`), or pass `{ sensitiveFields: [...] }` as the second argument to `scoreAction`. Either one replaces the defaults.
+
+---
+
+## Action Checks
+
+The rules above ask "is this call dangerous?". These ask "is this call right?". Their points add to the same score.
+
+| Check | What it catches | Score | On its own |
+|-------|-----------------|-------|------------|
+| Facts | A payload field that is missing, or differs from your record | +40 | BLOCK |
+| Duplicate | A `POST`, `PUT` or `PATCH` that was already allowed | +40 | BLOCK |
+| Agreement | The agent gave different answers for the same task | +25 | QUARANTINE |
+
+```json
+{
+  "method": "POST",
+  "endpoint": "https://api.example.com/refunds",
+  "payload": { "order_id": "1042", "amount_usd": 20 },
+  "facts": { "order_id": "1042", "amount_usd": 20 },
+  "samples": [{ "order_id": "1042", "amount_usd": 20 }],
+  "agree_on": ["order_id", "amount_usd"],
+  "idempotency_key": "refund-1042"
+}
+```
+
+- **`facts`** is what your own system says is true. Your code must fill it in, never the model, or the check means nothing. Values must match exactly (`"20"` is not `20`), wherever that field name appears in the payload. Reasons name the field, not the value.
+- **`samples`** are other payloads the agent produced when you asked it again. Airlock does not call a model. Use `agree_on` for the fields that must match; without it the whole payload must.
+- **Duplicates** are found from the ledger, so they are still caught after a restart. Two calls are the same when method, endpoint and `idempotency_key` match, or, with no key, method, endpoint and payload. Set the key in your code. Give an intended repeat a new key. If an allowed call then failed to send, roll it back and it can be tried again.
+
+Limits: the checks only run on fields you send, an allowed call is counted as sent, and the duplicate check assumes one Airlock process per ledger file.
 
 ---
 

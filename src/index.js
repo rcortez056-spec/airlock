@@ -71,7 +71,7 @@ const server = http.createServer(async (req, res) => {
 
     // GET /health
     if (url === '/health' && method === 'GET') {
-      return send(res, 200, { status: 'ok', service: 'airlock', version: '1.0.0' });
+      return send(res, 200, { status: 'ok', service: 'airlock', version: '1.1.0' });
     }
 
     send(res, 404, { error: 'Not found' });

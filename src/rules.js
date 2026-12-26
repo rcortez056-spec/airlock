@@ -142,16 +142,13 @@ function scoreAction(action, options = {}) {
     reasons.push('Endpoint failed format validation');
   }
 
-  let verdict;
-  if (score >= THREAT_THRESHOLDS.BLOCK) {
-    verdict = 'BLOCK';
-  } else if (score >= THREAT_THRESHOLDS.QUARANTINE) {
-    verdict = 'QUARANTINE';
-  } else {
-    verdict = 'ALLOW';
-  }
-
-  return { verdict, score, reasons };
+  return { verdict: verdictFor(score), score, reasons };
 }
 
-module.exports = { scoreAction, DEFAULT_SENSITIVE_FIELDS };
+function verdictFor(score) {
+  if (score >= THREAT_THRESHOLDS.BLOCK) return 'BLOCK';
+  if (score >= THREAT_THRESHOLDS.QUARANTINE) return 'QUARANTINE';
+  return 'ALLOW';
+}
+
+module.exports = { scoreAction, verdictFor, DEFAULT_SENSITIVE_FIELDS };

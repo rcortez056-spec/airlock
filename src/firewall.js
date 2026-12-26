@@ -3,16 +3,44 @@
  * Every outbound agent action passes through here before firing
  */
 
-const { scoreAction } = require('./rules');
-const { appendEntry } = require('./ledger');
+const crypto = require('crypto');
+const { scoreAction, verdictFor } = require('./rules');
+const { CHECK_SCORES, checkFacts, checkAgreement, actionKey } = require('./checks');
+const { appendEntry, readLedger } = require('./ledger');
+
+/** Has an action with this fingerprint been allowed, and not rolled back since? */
+function alreadyAllowed(fingerprint) {
+  const entries = readLedger();
+  const rolledBack = new Set(entries.filter((e) => e.type === 'ROLLBACK').map((e) => e.target_id));
+  return entries.some((e) => e.type === 'INTERCEPT' && e.verdict === 'ALLOW'
+    && e.fingerprint === fingerprint && !rolledBack.has(e.id));
+}
 
 /**
  * Intercept an outbound action
- * @param {Object} action - { method, endpoint, payload, headers, agent_id, source }
+ * @param {Object} action - { method, endpoint, payload, headers, agent_id, source,
+ *                            facts, samples, agree_on, idempotency_key }
  * @returns {Object} - { allowed, verdict, score, reasons, ledger_id }
  */
 function intercept(action) {
-  const { verdict, score, reasons } = scoreAction(action);
+  const rules = scoreAction(action);
+  const reasons = [...rules.reasons];
+  let { score } = rules;
+
+  const add = (found, points) => {
+    if (found.length === 0) return;
+    score += points;
+    reasons.push(...found);
+  };
+  add(checkFacts(action.payload, action.facts), CHECK_SCORES.FACTS);
+  add(checkAgreement(action.payload, action.samples, action.agree_on), CHECK_SCORES.DISAGREEMENT);
+
+  const key = actionKey(action);
+  const fingerprint = key && crypto.createHash('sha256').update(key).digest('hex');
+  add(fingerprint && alreadyAllowed(fingerprint) ? ['Duplicate check: this action was already allowed'] : [],
+    CHECK_SCORES.DUPLICATE);
+
+  const verdict = verdictFor(score);
   const allowed = verdict === 'ALLOW';
 
   // Log everything to the append-only ledger
@@ -21,6 +49,7 @@ function intercept(action) {
     verdict,
     score,
     reasons,
+    ...(fingerprint && { fingerprint }),
     action: {
       method: action.method,
       endpoint: action.endpoint,
