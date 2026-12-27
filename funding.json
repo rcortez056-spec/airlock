@@ -16,7 +16,7 @@
     {
       "guid": "airlock",
       "name": "Airlock",
-      "description": "An open-source firewall for AI agents. It intercepts an agent's outbound actions, scores them and blocks risky ones before they fire. It is working Node.js code with 23 tests and CI. Known limits are written in the README and tracked as issues, for example sensitive-field names are matched anywhere in the JSON instead of by field.",
+      "description": "An open-source firewall for AI agents. It intercepts an agent's outbound actions, scores them and blocks risky ones before they fire. It is working Node.js code with 73 tests and CI. Known limits are written in the README and tracked as issues, for example sensitive-field names are matched anywhere in the JSON instead of by field.",
       "webpageUrl": {
         "url": "https://github.com/rcortez056-spec/airlock",
         "wellKnown": "https://github.com/rcortez056-spec/airlock/blob/main/.well-known/funding-manifest-urls"

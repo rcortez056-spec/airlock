@@ -228,7 +228,7 @@ Builds a ledger in a temporary file, damages it in different ways, and counts ho
 node src/test.js
 ```
 
-All 52 tests pass. Covers: safe actions, blocked methods, sensitive field names (nested, arrays, headers, custom lists), internal endpoints, rollback, and ledger integrity, including edits, deletions, swaps and unreadable lines.
+All 73 checks pass. Covers: safe actions, blocked methods, sensitive field names (nested, arrays, headers, custom lists), internal endpoints, rollback, and ledger integrity, including edits, deletions, swaps and unreadable lines.
 
 ---
 
